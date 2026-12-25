@@ -1,24 +1,54 @@
-<!doctype html><html><head><meta charset="utf-8"><title>probe3</title></head><body><pre id="o">loading</pre><div id="done"></div>
+<!doctype html><html><head><meta charset="utf-8"><title>probe4</title></head><body><pre id="o">loading</pre><div id="done"></div>
 <script>
 (async () => {
   const out = [];
   const log = (k, v) => { out.push(k + ' = ' + v); document.getElementById('o').textContent = out.join('\n'); };
   const to = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res('TIMEOUT'), ms))]);
-  const U = '11111111-2222-4333-8444-555555555555';
-  const targets = [
-    ['gw', 'https://payment-gateway-api.payitfast.com', ['/api/v1/health','/api/v1/payment-providers','/api/v1/providers','/api/v1/open-banking','/api/v1/openbanking','/api/v1/fiat-payment-providers','/api/v1/webhooks','/api/v1/callbacks','/api/v1/payments','/api/v1/payouts','/api/v1/withdrawals','/api/v1/payment-requests','/api/v1/invoices','/api/v1/merchants','/api/v1/users','/api/v1/auth','/api/v1/login','/api/v1/config','/api/v1/version','/api/v1/ping','/api/v1/metrics','/api/v1/health/liveness','/api/v1/health/readiness','/api/v1/merchants/' + U + '/payment-providers/fiat/','/api/v1/bank-accounts','/api/v1/transactions','/api/v1/refunds','/api/v1/currencies','/api/v1/rates','/api/v1/fx']],
-    ['wh', 'https://webhooks-api.payitfast.com', ['/api/v1/health','/api/v1/webhook-registrations','/api/v1/webhooks','/api/v1/hooks','/api/v1/receive','/api/v1/callbacks','/api/v1/events','/api/v1/deliveries','/api/v1/merchants','/api/v1/healthz','/api/v1/status','/api/v1/ping','/api/v1/metrics','/api/v1/health/liveness','/api/v1/health/readiness','/api/v1/webhook-registrations/' + U + '/delivery-logs','/api/v1/delivery-logs']],
-    ['pu', 'https://crypto-purchase-api.payitfast.com', ['/api/v1/purchases/','/api/v1/invoices/','/api/v1/payment-requests/','/api/v1/currencies/','/api/v1/currency/crypto/','/api/v1/health','/api/v1/purchases/public/','/api/v1/public/purchases/','/api/v1/purchase/','/api/v1/invoices/' + U + '/payment-requests/']],
+  const b64u = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const hdrNone = b64u(JSON.stringify({alg: 'none', typ: 'JWT'}));
+  const mk = (payload) => hdrNone + '.' + b64u(JSON.stringify(payload)) + '.';
+  const now = Math.floor(Date.now() / 1000) + 3600;
+  const jwts = [
+    ['none_uid', mk({user_id: 1, exp: now})],
+    ['none_sub', mk({sub: '1', exp: now})],
+    ['none_mid', mk({merchant_id: '00000000-0000-0000-0000-000000000000', user_id: 1, exp: now})],
   ];
-  for (const [tag, base, paths] of targets) {
-    for (const p of paths) {
-      try {
-        const r = await to(fetch(base + p, {headers: {'Accept': 'application/json'}, mode: 'cors'}), 6000);
-        if (r === 'TIMEOUT') { log(tag + ' ' + p, 'TIMEOUT'); continue; }
-        let b = ''; try { b = (await to(r.text(), 3000)).toString().slice(0, 120).replace(/\s+/g, ' '); } catch (e) {}
-        log(tag + ' ' + p, r.status + ' ao=' + (r.headers.get('access-control-allow-origin') || '-') + ' b=' + b);
-      } catch (e) { log(tag + ' ' + p, 'ERR ' + String(e).slice(0, 40)); }
-    }
+  async function hs256(payload, secret) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(secret), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+    const data = b64u(JSON.stringify({alg: 'HS256', typ: 'JWT'})) + '.' + b64u(JSON.stringify(payload));
+    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(data));
+    const b = String.fromCharCode(...new Uint8Array(sig));
+    return data + '.' + b64u(b).replace(/=+$/, '');
+  }
+  for (const sec of ['secret', 'payitfast', 'changeme']) jwts.push(['hs256_' + sec, await hs256({user_id: 1, exp: now}, sec)]);
+  const U = '11111111-2222-4333-8444-555555555555';
+  const variants = [
+    ['none', {}],
+    ['wlonly', {'White-Label-Name': 'PayitFast'}],
+    ['tok_probe_wl', {'Authorization': 'Token probe', 'White-Label-Name': 'PayitFast'}],
+    ['bearer_probe_wl', {'Authorization': 'Bearer probe', 'White-Label-Name': 'PayitFast'}],
+    ['raw_probe_wl', {'Authorization': 'probe', 'White-Label-Name': 'PayitFast'}],
+    ['token_empty_wl', {'Authorization': 'Token ', 'White-Label-Name': 'PayitFast'}],
+    ['apikey_wl', {'X-API-Key': 'probe', 'White-Label-Name': 'PayitFast'}],
+  ];
+  for (const [n, j] of jwts) { variants.push(['jwt_' + n, {'Authorization': 'Token ' + j, 'White-Label-Name': 'PayitFast'}]); variants.push(['jwtb_' + n, {'Authorization': 'Bearer ' + j, 'White-Label-Name': 'PayitFast'}]); }
+  for (const [name, h] of variants) {
+    try {
+      const r = await to(fetch('https://crypto-purchase-api.payitfast.com/api/v1/invoices/', {headers: Object.assign({'Accept': 'application/json'}, h), mode: 'cors'}), 6000);
+      if (r === 'TIMEOUT') { log('P ' + name, 'TIMEOUT'); continue; }
+      const b = await to(r.text(), 3000);
+      log('P ' + name, r.status + ' b=' + String(b).slice(0, 140).replace(/\s+/g, ' '));
+    } catch (e) { log('P ' + name, 'ERR ' + String(e).slice(0, 40)); }
+  }
+  // gateway variants
+  for (const [name, h] of [['wl', {'White-Label-Name': 'PayitFast'}], ['tok', {'Authorization': 'Token probe', 'White-Label-Name': 'PayitFast'}], ['jwtnone', {'Authorization': 'Token ' + jwts[0][1], 'White-Label-Name': 'PayitFast'}]]) {
+    try {
+      const r = await to(fetch('https://payment-gateway-api.payitfast.com/api/v1/merchants/' + U + '/payment-providers/fiat/', {headers: Object.assign({'Accept': 'application/json'}, h), mode: 'cors'}), 6000);
+      if (r === 'TIMEOUT') { log('G ' + name, 'TIMEOUT'); continue; }
+      const b = await to(r.text(), 3000);
+      log('G ' + name, r.status + ' b=' + String(b).slice(0, 140).replace(/\s+/g, ' '));
+    } catch (e) { log('G ' + name, 'ERR ' + String(e).slice(0, 40)); }
   }
   document.getElementById('done').textContent = 'DONE';
 })();

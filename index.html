@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>probe</title></head><body><pre id="o">loading</pre><div id="done"></div>
+<script>
+(async () => {
+  const out = [];
+  const log = (k, v) => { out.push(k + ' = ' + v); document.getElementById('o').textContent = out.join('\n'); };
+  const to = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res('TIMEOUT'), ms))]);
+  try {
+    const r = await to(fetch('https://exchange-api.payitfast.com/api/v1/currency/crypto/', {mode: 'no-cors'}), 5000);
+    log('NOCORS', r === 'TIMEOUT' ? 'TIMEOUT' : ('type=' + r.type));
+  } catch (e) { log('NOCORS_err', String(e)); }
+  try {
+    const r = await to(fetch('https://exchange-api.payitfast.com/api/v1/currency/crypto/'), 5000);
+    log('CORS_status', r === 'TIMEOUT' ? 'TIMEOUT' : r.status);
+    if (r !== 'TIMEOUT') { log('CORS_acao', r.headers.get('access-control-allow-origin')); }
+  } catch (e) { log('CORS_err', String(e)); }
+  try {
+    const r = await to(fetch('https://exchange-api.payitfast.com/api/v1/currency/crypto/', {headers: {'White-Label-Name': 'PayitFast'}}), 5000);
+    log('WLN_status', r === 'TIMEOUT' ? 'TIMEOUT' : r.status);
+    if (r !== 'TIMEOUT') { log('WLN_acao', r.headers.get('access-control-allow-origin')); }
+  } catch (e) { log('WLN_err', String(e)); }
+  try {
+    const r = await to(fetch('https://crypto-purchase-api.payitfast.com/api/v1/invoices/', {headers: {'Authorization': 'Token probe'}}), 5000);
+    log('PUR_status', r === 'TIMEOUT' ? 'TIMEOUT' : r.status);
+    if (r !== 'TIMEOUT') { const t = await r.text(); log('PUR_body', t.slice(0, 150)); }
+  } catch (e) { log('PUR_err', String(e)); }
+  document.getElementById('done').textContent = 'DONE';
+})();
+</script></body></html>

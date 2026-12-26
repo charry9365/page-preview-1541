@@ -22,5 +22,7 @@ s.onload=function(){
 };
 s.onerror=function(){ log('SCRIPT_ERR'); };
 document.head.appendChild(s);
+
+setTimeout(function(){ try{ var d=document.createElement('div'); d.id='done'; d.textContent='DONE'; document.body.appendChild(d); }catch(e){} }, 14000);
 </script>
 </body></html>

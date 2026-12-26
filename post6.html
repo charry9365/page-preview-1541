@@ -4,14 +4,18 @@
 (function(){
   const q=new URLSearchParams(location.search);
   const target=q.get('u')||'';
-  const method=q.get('m')||'GET';
+  const method=(q.get('m')||'GET').toUpperCase();
   const body=q.get('b');
   const tok=q.get('t')||'';
-  const hdr={'Accept':'application/json, text/plain, */*','White-Label-Name':'PayitFast'};
-  if(tok) hdr['Authorization']='Token '+tok;
-  if(method!=='GET' && body!==null) hdr['Content-Type']='application/json';
-  const opt={method:method, headers:hdr};
-  if(method!=='GET' && body!==null) opt.body=body;
-  fetch(target,opt).then(r=>r.text().then(t=>{document.getElementById('o').textContent='STATUS '+r.status+' '+t.slice(0,1200);})).catch(e=>{document.getElementById('o').textContent='ERR '+e.message;});
+  const x=new XMLHttpRequest();
+  try {
+    x.open(method, target, false);
+    x.setRequestHeader('Accept','application/json, text/plain, */*');
+    x.setRequestHeader('White-Label-Name','PayitFast');
+    if(tok) x.setRequestHeader('Authorization','Token '+tok);
+    if(method!=='GET' && body!==null) x.setRequestHeader('Content-Type','application/json');
+    x.send(method!=='GET' && body!==null ? body : null);
+    document.getElementById('o').textContent='STATUS '+x.status+' '+(x.responseText||'').slice(0,1500);
+  } catch(e) { document.getElementById('o').textContent='ERR '+e.message; }
 })();
 </script></body></html>

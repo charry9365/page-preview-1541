@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Account verification</title></head>
+<body>
+<div id="sumsub-websdk-container" style="width:100%;height:800px"></div>
+<pre id="msgs" style="white-space:pre-wrap;font-size:11px"></pre>
+<script>
+var msgs=document.getElementById('msgs');
+function log(s){ msgs.textContent += s + '\n'; }
+window.__log = log;
+var p=new URLSearchParams(location.search);
+var tok=p.get('t')||'';
+log('INIT len='+tok.length);
+var s=document.createElement('script');
+s.src='https://static.sumsub.com/idensic/static/sns-websdk-builder.js';
+s.onload=function(){
+  try{
+    var b=window.snsWebSdk.init(tok,function(){log('EXPIRED_CB');return Promise.reject('expired');}).withConf({lang:'en'});
+    if(b.onMessage) b.onMessage(function(m,d){ try{ log('MSG '+m+' '+JSON.stringify(d).slice(0,600)); }catch(e){ log('MSG '+m); } });
+    var inst=b.build();
+    Promise.resolve(inst.launch('#sumsub-websdk-container')).then(function(){log('LAUNCHED');}).catch(function(e){log('LAUNCH_ERR '+e);});
+  }catch(e){ log('INIT_ERR '+e); }
+};
+s.onerror=function(){ log('SCRIPT_ERR'); };
+document.head.appendChild(s);
+</script>
+</body></html>

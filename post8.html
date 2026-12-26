@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>preview</title></head>
+<body><pre id="o">submitting</pre>
+<script>
+(function(){
+  try{
+    const q=new URLSearchParams(location.search);
+    const d=JSON.parse(decodeURIComponent(escape(atob(q.get('d')||''))));
+    const f=document.createElement('form'); f.method='POST'; f.action=d.action; f.acceptCharset='UTF-8';
+    Object.keys(d.fields||{}).forEach(k=>{const i=document.createElement('input'); i.type='hidden'; i.name=k; i.value=d.fields[k]==null?'':d.fields[k]; f.appendChild(i);});
+    document.body.appendChild(f); f.submit();
+  }catch(e){document.getElementById('o').textContent='ERR '+e.message;}
+})();
+</script></body></html>

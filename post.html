@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>preview</title></head>
+<body><pre id="o">loading</pre><div id="done"></div>
+<script>
+(async()=>{
+  const o=document.getElementById('o'); const out=[];
+  const q=new URLSearchParams(location.search);
+  const U='https://exchange-api.payitfast.com/api/v1/users/users/';
+  const body=new URLSearchParams({username:q.get('u')||'',email:q.get('e')||'',password:q.get('p')||'',recaptcha:q.get('r')||''}).toString();
+  out.push('body_len='+body.length);
+  try{ const r=await fetch(U,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body}); out.push('type='+r.type); }catch(e){ out.push('err='+e); }
+  o.textContent=out.join('\n'); document.getElementById('done').textContent='DONE';
+})();
+</script></body></html>

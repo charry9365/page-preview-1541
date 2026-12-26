@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>t2</title></head>
+<body><pre id="o">loading</pre>
+<script>
+var x=new XMLHttpRequest();
+try {
+  document.getElementById('o').textContent='XHR_START';
+  x.open('GET','https://crypto-purchase-api.payitfast.com/api/v1/currency/crypto/',false);
+  document.getElementById('o').textContent='XHR_OPENED';
+  x.setRequestHeader('Accept','application/json');
+  x.setRequestHeader('White-Label-Name','PayitFast');
+  x.send(null);
+  document.getElementById('o').textContent='STATUS '+x.status+' '+(x.responseText||'').slice(0,200);
+} catch(e) { document.getElementById('o').textContent='ERR '+e.message; }
+</script></body></html>
